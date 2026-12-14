@@ -24,6 +24,7 @@ namespace MetWorks.ServiceRegistry
             await registry.WhenTheSqliteDatabaseInitializedAsync().ConfigureAwait(false);
             await registry.WhenTheInstanceIdentifierInitializedAsync().ConfigureAwait(false);
             await registry.WhenTheStreamShippingDatabaseReadinessInitializedAsync().ConfigureAwait(false);
+            await registry.WhenTheStationMetadataDatabaseReadinessInitializedAsync().ConfigureAwait(false);
 
             // Step 2: call its async initializer with assignment values.
             // All argument expressions are fully computed by the pipeline.
@@ -32,6 +33,7 @@ namespace MetWorks.ServiceRegistry
                 sqliteDatabase: registry.GetTheSqliteDatabase(),
                 instanceIdentifier: registry.GetTheInstanceIdentifier(),
                 streamShippingDatabaseReadiness: registry.GetTheStreamShippingDatabaseReadiness(),
+                stationMetadataDatabaseReadiness: registry.GetTheStationMetadataDatabaseReadiness(),
                 cancellationToken: registry.GetTheRootCancellationTokenSource().Token
             ).ConfigureAwait(false);
         }

@@ -18,9 +18,11 @@
     <ProjectReference Include="..\..\src\MetWorks_Constants\MetWorks_Constants.csproj" />
     <ProjectReference Include="..\..\src\MetWorks_EnumDefinitions\MetWorks_EnumDefinitions.csproj" />
     <ProjectReference Include="..\..\src\MetWorks_EventRelay\MetWorks_EventRelay.csproj" />
+    <ProjectReference Include="..\..\src\MetWorks_Ingest_SQLite\MetWorks_Ingest_SQLite.csproj" />
     <ProjectReference Include="..\..\src\MetWorks_Ingest_Transformer\MetWorks_Ingest_Transformer.csproj" />
     <ProjectReference Include="..\..\src\MetWorks_Interfaces\MetWorks_Interfaces.csproj" />
     <ProjectReference Include="..\..\src\MetWorks_Models_Observables\MetWorks_Models_Observables.csproj" />
+    <ProjectReference Include="..\..\src\MetWorks_Persistence\MetWorks_Persistence.csproj" />
     <ProjectReference Include="..\..\src\RedStar_Amounts_WeatherExtensions\RedStar_Amounts_WeatherExtensions.csproj" />
   </ItemGroup>
 

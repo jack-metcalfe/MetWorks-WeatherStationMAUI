@@ -96,6 +96,13 @@ Readiness + shared shipper state:
   - `ReadStandardReadingsBatchAsync(string table, string installationId, long lastAckedRowId, int maxRows, CancellationToken)`
   - Purpose: shared shipper-state API + batched reads for standard-reading tables.
 
+- `IStationMetadataShippingRepository`
+  - `PrepareStationMetadataShippingAsync(CancellationToken)` returns a `StationMetadataShippingPreparation` containing the generation, or null if metadata is unavailable.
+  - `TryAcknowledgeStationMetadataShippingAsync(StationMetadataShippingAcknowledgment, CancellationToken)` accepts the generation and named shipped and acknowledged row IDs.
+  - Purpose: reconcile metadata generations and guard acknowledgements against table recreation.
+
+The same `StreamShippingRepository` implements both interfaces. The DDI model exposes its concrete type so it can inject that single instance through either contract.
+
 Logger-specific operations:
 
 - `ILoggerStreamShippingRepository`
@@ -114,6 +121,18 @@ Operational tables (e.g. `observations`, `wind_readings`) are owned by their res
 
 - the shared `shipper_state` table (watermarks + lossy-delete reporting)
 - the SQL/mapping needed to read from consumer-owned tables for shipping batches
+
+Station metadata remains lazily created by its owner. If a shipping read or metadata insert fails and the `station_metadata` table is missing, the failure is still reported and the owning readiness service attempts to create the schema. Recovery success or failure is logged; the failed operation is not retried automatically, but a subsequent operation can use the recreated table. This does not restore previously lost rows.
+
+Recovery checks for a missing table; it does not validate or migrate an existing incompatible schema. For example, `CREATE TABLE IF NOT EXISTS` does not add missing columns, so reads or inserts may continue to fail. If schema changes are needed, assess compatibility and provide an appropriate migration as part of deployment. Restoring rows lost with a dropped table requires a separate data recovery strategy.
+
+Metadata readiness creates the schema and ensures the singleton generation row (`id = 1`) in the same transaction. When it creates or recreates `station_metadata`, it assigns a new generation with `legacy = 0`. If the metadata table already exists but the generation row is missing, readiness inserts a new generation with `legacy = 1`; repeated readiness calls preserve an existing row. Shipping also invokes readiness when it finds a missing generation table or singleton row. The legacy flag remains set until readiness recreates the metadata table, at which point it becomes `0` with a new generation; shipping does not flip it.
+
+Before shipping, the repository reconciles that generation with the installation's shipping state and resets the rowid cursor when the generation changes. For an installation without a previously recorded generation, `legacy = 1` preserves its existing watermark, while `legacy = 0` resets it. Acknowledgements are applied only if the batch's generation is still current, so an old in-flight upload cannot advance a recreated table's cursor. A table recreated before tracking was installed, or a lost generation row for an installation without a recorded generation, cannot be distinguished from an intact legacy table and may require manual watermark review.
+
+The supported approach outside a migration, upgrade, or deployment process is to stop the application and any other database users, remove the entire SQLite database, and let the application recreate it. This resets the metadata table, generation, and shipping state together. **It also permanently removes local data, including any unshipped records**, unless a usable backup exists. Handle the database and its WAL-related files consistently; do not remove or replace a live database.
+
+Metadata table creation is owned by this application. Dropping and recreating only `station_metadata` outside its readiness service while leaving the generation and shipping state intact can bypass generation tracking and cause new rows to be skipped without a warning. A future migration or repair process that replaces the table must coordinate its generation and shipping state, including in-flight uploads; recreation cannot recover lost rows.
 
 ## DTO boundaries
 

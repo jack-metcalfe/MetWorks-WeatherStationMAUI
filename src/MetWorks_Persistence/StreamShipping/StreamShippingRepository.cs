@@ -1,12 +1,14 @@
 ﻿using System.Globalization;
 using MetWorks.Interfaces;
 using MetWorks.Common.Utility;
+using MetWorks.Persistence.StationMetadata;
 namespace MetWorks.Persistence.StreamShipping;
-public sealed class StreamShippingRepository : IStreamShippingRepository
+public sealed class StreamShippingRepository : IStreamShippingRepository, IStationMetadataShippingRepository
 {
     ISqliteDatabase? _sqliteDatabase;
     IInstanceIdentifier? _instanceIdentifier;
     IStreamShippingDatabaseReadiness? _databaseReadiness;
+    IStationMetadataDatabaseReadiness? _stationMetadataDatabaseReadiness;
     readonly SemaphoreSlim _readinessGate = new(1, 1);
     bool _schemaEnsured = false;
     bool _isInitialized = false;
@@ -21,6 +23,7 @@ public sealed class StreamShippingRepository : IStreamShippingRepository
         ISqliteDatabase sqliteDatabase,
         IInstanceIdentifier instanceIdentifier,
         IStreamShippingDatabaseReadiness streamShippingDatabaseReadiness,
+        IStationMetadataDatabaseReadiness stationMetadataDatabaseReadiness,
         CancellationToken cancellationToken
     )
     {
@@ -28,10 +31,12 @@ public sealed class StreamShippingRepository : IStreamShippingRepository
         ArgumentNullException.ThrowIfNull(sqliteDatabase);
         ArgumentNullException.ThrowIfNull(instanceIdentifier);
         ArgumentNullException.ThrowIfNull(streamShippingDatabaseReadiness);
+        ArgumentNullException.ThrowIfNull(stationMetadataDatabaseReadiness);
 
         _sqliteDatabase = sqliteDatabase;
         _instanceIdentifier = instanceIdentifier;
         _databaseReadiness = streamShippingDatabaseReadiness;
+        _stationMetadataDatabaseReadiness = stationMetadataDatabaseReadiness;
         _iLogger = iLogger;
         _isInitialized = true;
         return Task.FromResult(true);
@@ -70,6 +75,37 @@ public sealed class StreamShippingRepository : IStreamShippingRepository
             throw new InvalidOperationException("StreamShippingRepository is not initialized (instanceIdentifier).");
 
         return (sqliteDatabase, instanceIdentifier);
+    }
+
+    public async Task<StationMetadataShippingPreparation?> PrepareStationMetadataShippingAsync(CancellationToken cancellationToken)
+    {
+        await EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
+        var (database, identifier) = GetInitialized();
+        var installationId = identifier.GetOrCreateInstallationId();
+        if (string.IsNullOrWhiteSpace(installationId))
+            throw new InvalidOperationException("Installation id is required.");
+
+        var generation = await StationMetadataShippingGeneration.PrepareAsync(
+            database, _stationMetadataDatabaseReadiness
+                ?? throw new InvalidOperationException("Station metadata readiness is not initialized."),
+            installationId, ILogger, cancellationToken).ConfigureAwait(false);
+        return generation is null ? null : new StationMetadataShippingPreparation(generation);
+    }
+
+    public async Task<bool> TryAcknowledgeStationMetadataShippingAsync(
+        StationMetadataShippingAcknowledgment acknowledgement, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(acknowledgement);
+
+        await EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
+        var (database, identifier) = GetInitialized();
+        var installationId = identifier.GetOrCreateInstallationId();
+        if (string.IsNullOrWhiteSpace(installationId))
+            throw new InvalidOperationException("Installation id is required.");
+
+        return await StationMetadataShippingGeneration.TryAcknowledgeAsync(
+            database, installationId, acknowledgement.Generation, acknowledgement.LastShippedRowId,
+            acknowledgement.LastAckedRowId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ShipperStateSnapshot?> TryGetStateAsync(string table, CancellationToken cancellationToken)
@@ -272,10 +308,22 @@ LIMIT $limit;
 
             return rows;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception exception)
         {
             var message = $"Error reading standard readings batch from table '{table}' for installation '{installationId}' exception[{exception}].";
             ILogger.Error($"{message} Exception: {exception}");
+            if (string.Equals(table, "station_metadata", StringComparison.OrdinalIgnoreCase))
+            {
+                await StationMetadataSchemaRecovery.TryCreateIfMissingAsync(
+                    GetInitialized().SqliteDatabase,
+                    _stationMetadataDatabaseReadiness ?? throw new InvalidOperationException("Station metadata readiness is not initialized."),
+                    ILogger,
+                    cancellationToken).ConfigureAwait(false);
+            }
             throw new InvalidOperationException(message, exception);
         }
     }

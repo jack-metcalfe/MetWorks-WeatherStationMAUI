@@ -151,6 +151,15 @@ namespace MetWorks.ServiceRegistry
                 ? WhenTheLightningRollupRepositoryInitializedAsync().WaitAsync(cancellationToken)
                 : WhenTheLightningRollupRepositoryInitializedAsync();
 
+        private Task? _initTask_TheStationMetadataDatabaseReadiness;
+        public Task WhenTheStationMetadataDatabaseReadinessInitializedAsync()
+            => EnsureInitialized(ref _initTask_TheStationMetadataDatabaseReadiness, () => TheStationMetadataDatabaseReadiness_Initializer.Initialize_TheStationMetadataDatabaseReadinessAsync(this));
+
+        public Task WhenTheStationMetadataDatabaseReadinessInitializedAsync(CancellationToken cancellationToken)
+            => cancellationToken.CanBeCanceled
+                ? WhenTheStationMetadataDatabaseReadinessInitializedAsync().WaitAsync(cancellationToken)
+                : WhenTheStationMetadataDatabaseReadinessInitializedAsync();
+
         private Task? _initTask_TheStreamShippingDatabaseReadiness;
         public Task WhenTheStreamShippingDatabaseReadinessInitializedAsync()
             => EnsureInitialized(ref _initTask_TheStreamShippingDatabaseReadiness, () => TheStreamShippingDatabaseReadiness_Initializer.Initialize_TheStreamShippingDatabaseReadinessAsync(this));
@@ -177,15 +186,6 @@ namespace MetWorks.ServiceRegistry
             => cancellationToken.CanBeCanceled
                 ? WhenTheLoggerStreamShippingRepositoryInitializedAsync().WaitAsync(cancellationToken)
                 : WhenTheLoggerStreamShippingRepositoryInitializedAsync();
-
-        private Task? _initTask_TheStationMetadataDatabaseReadiness;
-        public Task WhenTheStationMetadataDatabaseReadinessInitializedAsync()
-            => EnsureInitialized(ref _initTask_TheStationMetadataDatabaseReadiness, () => TheStationMetadataDatabaseReadiness_Initializer.Initialize_TheStationMetadataDatabaseReadinessAsync(this));
-
-        public Task WhenTheStationMetadataDatabaseReadinessInitializedAsync(CancellationToken cancellationToken)
-            => cancellationToken.CanBeCanceled
-                ? WhenTheStationMetadataDatabaseReadinessInitializedAsync().WaitAsync(cancellationToken)
-                : WhenTheStationMetadataDatabaseReadinessInitializedAsync();
 
         private Task? _initTask_TheStationMetadataRepository;
         public Task WhenTheStationMetadataRepositoryInitializedAsync()
@@ -448,10 +448,10 @@ namespace MetWorks.ServiceRegistry
             ThePrecipitationRollupRepository_InstanceFactory.Create(this);
             TheWindRollupRepository_InstanceFactory.Create(this);
             TheLightningRollupRepository_InstanceFactory.Create(this);
+            TheStationMetadataDatabaseReadiness_InstanceFactory.Create(this);
             TheStreamShippingDatabaseReadiness_InstanceFactory.Create(this);
             TheStreamShippingRepository_InstanceFactory.Create(this);
             TheLoggerStreamShippingRepository_InstanceFactory.Create(this);
-            TheStationMetadataDatabaseReadiness_InstanceFactory.Create(this);
             TheStationMetadataRepository_InstanceFactory.Create(this);
             TheLoggingDatabaseReadiness_InstanceFactory.Create(this);
             TheLoggerSqliteRepository_InstanceFactory.Create(this);
@@ -504,10 +504,10 @@ namespace MetWorks.ServiceRegistry
                 WhenThePrecipitationRollupRepositoryInitializedAsync(),
                 WhenTheWindRollupRepositoryInitializedAsync(),
                 WhenTheLightningRollupRepositoryInitializedAsync(),
+                WhenTheStationMetadataDatabaseReadinessInitializedAsync(),
                 WhenTheStreamShippingDatabaseReadinessInitializedAsync(),
                 WhenTheStreamShippingRepositoryInitializedAsync(),
                 WhenTheLoggerStreamShippingRepositoryInitializedAsync(),
-                WhenTheStationMetadataDatabaseReadinessInitializedAsync(),
                 WhenTheStationMetadataRepositoryInitializedAsync(),
                 WhenTheLoggingDatabaseReadinessInitializedAsync(),
                 WhenTheLoggerSqliteRepositoryInitializedAsync(),

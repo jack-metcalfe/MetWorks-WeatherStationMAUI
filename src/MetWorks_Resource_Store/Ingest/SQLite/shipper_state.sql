@@ -15,3 +15,14 @@ CREATE INDEX IF NOT EXISTS idx_shipper_state_table ON shipper_state
 (
     [table]
 );
+
+-- Tracks the station_metadata table generation associated with each installation's
+-- shipper_state watermarks. Shipping preparation records the current generation and
+-- resets shipped/acked rowids on a change; the first observation of a legacy table
+-- preserves existing watermarks. Acknowledgements advance them only if both the
+-- table's current generation and this recorded generation match the shipped batch.
+CREATE TABLE IF NOT EXISTS [station_metadata_shipper_generation]
+(
+    [installation_id] TEXT PRIMARY KEY COLLATE NOCASE,
+    [generation] TEXT NOT NULL
+);

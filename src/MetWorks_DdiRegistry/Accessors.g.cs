@@ -649,6 +649,42 @@ namespace MetWorks.ServiceRegistry
         // Template Requested:  Accessors
 
         // Register method: stores the concrete instance in the backing field.
+        public void RegisterTheStationMetadataDatabaseReadiness(MetWorks.Persistence.StationMetadata.StationMetadataDatabaseReadiness instance) =>
+            _TheStationMetadataDatabaseReadinessInstance = instance;
+
+        // External accessor: returns the interface type when defined, otherwise the concrete class.
+        public MetWorks.Persistence.StationMetadata.IStationMetadataDatabaseReadiness GetTheStationMetadataDatabaseReadiness()
+        {
+            var initTask = _initTask_TheStationMetadataDatabaseReadiness;
+            if (initTask is null)
+                throw new global::System.InvalidOperationException(
+                    "DDI: instance 'TheStationMetadataDatabaseReadiness' was accessed before initialization started. Await registry.WhenTheStationMetadataDatabaseReadinessInitializedAsync() (or registry.InitializeAllAsync()) before calling GetTheStationMetadataDatabaseReadiness().");
+
+            if (!initTask.IsCompleted)
+                throw new global::System.InvalidOperationException(
+                    "DDI: instance 'TheStationMetadataDatabaseReadiness' was accessed before initialization completed. Await registry.WhenTheStationMetadataDatabaseReadinessInitializedAsync() (or registry.InitializeAllAsync()) before calling GetTheStationMetadataDatabaseReadiness().");
+
+            if (initTask.IsCanceled)
+                throw new global::System.InvalidOperationException(
+                    "DDI: instance 'TheStationMetadataDatabaseReadiness' initialization was canceled.",
+                    initTask.Exception);
+
+            if (initTask.IsFaulted)
+                throw new global::System.InvalidOperationException(
+                    "DDI: instance 'TheStationMetadataDatabaseReadiness' initialization failed.",
+                    initTask.Exception);
+
+            return _TheStationMetadataDatabaseReadinessInstance;
+        }
+
+        // Internal accessor: always returns the concrete class.
+        internal MetWorks.Persistence.StationMetadata.StationMetadataDatabaseReadiness GetTheStationMetadataDatabaseReadiness_Internal() =>
+            _TheStationMetadataDatabaseReadinessInstance;
+        // Template:            Accessors.Triplet
+        // Version:             1.1
+        // Template Requested:  Accessors
+
+        // Register method: stores the concrete instance in the backing field.
         public void RegisterTheStreamShippingDatabaseReadiness(MetWorks.Persistence.StreamShipping.StreamShippingDatabaseReadiness instance) =>
             _TheStreamShippingDatabaseReadinessInstance = instance;
 
@@ -689,7 +725,7 @@ namespace MetWorks.ServiceRegistry
             _TheStreamShippingRepositoryInstance = instance;
 
         // External accessor: returns the interface type when defined, otherwise the concrete class.
-        public MetWorks.Persistence.StreamShipping.IStreamShippingRepository GetTheStreamShippingRepository()
+        public MetWorks.Persistence.StreamShipping.StreamShippingRepository GetTheStreamShippingRepository()
         {
             var initTask = _initTask_TheStreamShippingRepository;
             if (initTask is null)
@@ -752,42 +788,6 @@ namespace MetWorks.ServiceRegistry
         // Internal accessor: always returns the concrete class.
         internal MetWorks.Persistence.StreamShipping.LoggerStreamShippingRepository GetTheLoggerStreamShippingRepository_Internal() =>
             _TheLoggerStreamShippingRepositoryInstance;
-        // Template:            Accessors.Triplet
-        // Version:             1.1
-        // Template Requested:  Accessors
-
-        // Register method: stores the concrete instance in the backing field.
-        public void RegisterTheStationMetadataDatabaseReadiness(MetWorks.Persistence.StationMetadata.StationMetadataDatabaseReadiness instance) =>
-            _TheStationMetadataDatabaseReadinessInstance = instance;
-
-        // External accessor: returns the interface type when defined, otherwise the concrete class.
-        public MetWorks.Persistence.StationMetadata.IStationMetadataDatabaseReadiness GetTheStationMetadataDatabaseReadiness()
-        {
-            var initTask = _initTask_TheStationMetadataDatabaseReadiness;
-            if (initTask is null)
-                throw new global::System.InvalidOperationException(
-                    "DDI: instance 'TheStationMetadataDatabaseReadiness' was accessed before initialization started. Await registry.WhenTheStationMetadataDatabaseReadinessInitializedAsync() (or registry.InitializeAllAsync()) before calling GetTheStationMetadataDatabaseReadiness().");
-
-            if (!initTask.IsCompleted)
-                throw new global::System.InvalidOperationException(
-                    "DDI: instance 'TheStationMetadataDatabaseReadiness' was accessed before initialization completed. Await registry.WhenTheStationMetadataDatabaseReadinessInitializedAsync() (or registry.InitializeAllAsync()) before calling GetTheStationMetadataDatabaseReadiness().");
-
-            if (initTask.IsCanceled)
-                throw new global::System.InvalidOperationException(
-                    "DDI: instance 'TheStationMetadataDatabaseReadiness' initialization was canceled.",
-                    initTask.Exception);
-
-            if (initTask.IsFaulted)
-                throw new global::System.InvalidOperationException(
-                    "DDI: instance 'TheStationMetadataDatabaseReadiness' initialization failed.",
-                    initTask.Exception);
-
-            return _TheStationMetadataDatabaseReadinessInstance;
-        }
-
-        // Internal accessor: always returns the concrete class.
-        internal MetWorks.Persistence.StationMetadata.StationMetadataDatabaseReadiness GetTheStationMetadataDatabaseReadiness_Internal() =>
-            _TheStationMetadataDatabaseReadinessInstance;
         // Template:            Accessors.Triplet
         // Version:             1.1
         // Template Requested:  Accessors

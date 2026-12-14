@@ -8,6 +8,7 @@ using MetWorks.Ingest.Transformer.Tests.Fakes;
 using MetWorks.Interfaces;
 using MetWorks.Models.Observables.Weather;
 using MetWorks.RedStar.Amounts.WeatherExtensions;
+using MetWorks.ServiceFoundation;
 using RedStar.Amounts;
 using RedStar.Amounts.StandardUnits;
 using Xunit;

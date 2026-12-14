@@ -1,133 +1,95 @@
-﻿# Copilot Instructions
+# Copilot Instructions
 
-## General Guidelines
-- First general instruction
-- Second general instruction
-- Use this project as a learning vehicle; leverage the assistant for guidance and clarification on concepts and practices.
-- Prefer a tiny third 'workspace' Git repo to represent a multi-repo Visual Studio workspace on GitHub (instead of nesting repos).
-- Use backward compatibility only as a short interim step; remove incompatible and dead/legacy code as soon as possible to reduce complexity in the codebase.
-- Align with tool defaults (e.g., YamlDotNet default YAML quoting/serialization) across all repos; avoid fighting tool behavior unless there's a clear reason or deep understanding of the tool.
-- Ensure UI changes consider dark mode readability, as the user typically uses a dark theme whenever available.
-- Keep unordered lists sorted logically for discoverability; specifically, keep `settings.yaml` sections sorted lexicographically by 'path' and prefer grouping similar members (properties/constructors/methods) and sorting them by name/signature within the group.
-- Prefer the repo’s existing settings + DDI/codegen conventions: parameterless constructors with async `InitializeAsync(...)` taking services/interfaces; keep code consistent across projects; ask before diverging from established patterns.
-- DDI/codegen is a deliberate choice; avoid runtime reflection for DI. Use reflection at build/codegen time for YAML validation and signature extraction. Prefer consistency in `InitializeAsync` signatures but it's evolving; don't digress into improving DDI tooling now.
-- Stay on the currently open file/topic (e.g., `src/docs/sqlite-migration-plan.md`) and do not change context to unrelated tasks without being asked.
-- Provide periodic status updates (~every 60 seconds) during longer coding tasks to show progress and avoid looking stuck.
-- Conduct wider repo-level searches (e.g., search for `JsonToSQLite_connectionString` across all files) before proposing/removing settings/constants; avoid narrow file-only reasoning.
-- Keep a per-session date-stamped running log of touched functional areas (e.g., under `src/MetWorks_Apps_MAUI_Solutions_WeatherStationMaui_Docs/session-restore-YYYY-MM-DD.md`).
-- Focus on Category B (consumers should not read DB connection details) and Category C only when UI/settings-page related; treat operational UI connection string use as leakage to remove.
-- Address project dependency hygiene to avoid cycles when centralizing persistence config (e.g., `MetWorks_Common -> MetWorks_Common_Settings -> MetWorks_Resource_Store -> MetWorks_Common`); consider refactoring/interfaces as needed. **Avoid breaking reference cycles by pulling persistence upward or adding interfaces; instead, move shared contracts downward and enforce layering.**
-- Avoid editing auto-generated `*.g.cs` files; after changing DDI YAML or renaming DDI-wired services, regenerate the DDI output so the registry builds. Use backward-compat shims only briefly, prefer regen.
-- Prefer using EventRelay-based maintenance messaging (begin/end) with optional acknowledgements so services can pause DB writes (buffering if needed) during DB maintenance/retention, leveraging existing resilience paths.
-- Report runtime exceptions with exact caller-info JSON; keep using caller-info to pinpoint failures to specific line numbers/blocks.
-- Prefer using SQLite-compatible square bracket quoting ([identifier]) for SQL identifiers to avoid reserved-word/quoting issues.
-- SQLite `TEXT` columns are case-sensitive by default. Apply `COLLATE NOCASE` in the schema DDL (not at query time) for any column that stores identifiers compared case-insensitively (e.g., `installation_id` in `shipper_state`). SQLite has no native GUID/UUID datatype; GUIDs are stored as `TEXT` (COMB GUIDs) or `BLOB`.
-- Never hardcode SQL DDL in C# files; all SQLite DDL must live as `.sql` files under `MetWorks_Resource_Store/Ingest/SQLite/`, registered as `EmbeddedResource` entries with a `LogicalName` in `MetWorks_Resource_Store.csproj`, and loaded at runtime via `ResourceProvider.GetString("Ingest/SQLite/{name}.sql")`. Dynamic-table DDL (e.g., per-table logging/metrics) may use string interpolation over a loaded template but must not embed raw DDL literals in C#.
-- Prefer per-project `GlobalUsings.cs` files to centralize common using directives and reduce repetition.
-- Generated DDI output should not be emitted under a project folder where it will be picked up by default `Compile` globs; generation output should go to a non-compiled directory (e.g., outside the project, `obj/`, or excluded via csproj).
-- When refactoring DDI/codegen, prioritize clean code; incremental steps that take longer are acceptable if they keep the design tidy and maintainable.
-- Initialize new services (like Tempest forecast) via DDI and publish updates event-driven via EventRelay on a regular refresh interval (e.g., hourly) rather than pull-only.
-- Phase 11 manual validation should account for this dev machine having two WiFi connections: one network interface can see Tempest UDP broadcasts and the other cannot (useful for UDP-only vs REST-only test scenarios).
-- Persist raw weather/forecast JSON snapshots in metric units (API/UDP native), independent of user unit preferences; apply preference conversions only when constructing `Amount` for UI/domain models.
-- Run diagnostic commands/searches via tools without asking the user to copy/paste. If `rg` is unavailable on PATH in Visual Studio DevShell, invoke it via full path `$env:LOCALAPPDATA\Microsoft\WinGet\Links\rg.exe` as a fallback.
+## Build and test
 
-## PowerShell Command Guidelines
-- Avoid using `2>&1` stderr redirect in PowerShell terminal commands. The terminal integration echoes the command character-by-character and may repeat when stderr is redirected this way. If a command fails silently, diagnose with a separate follow-up command (e.g., `git status`) rather than redirecting stderr.
-- OAuth interactive negotiation in this codebase only occurs when `ITempestOAuthTokenProvider.GetAccessTokenAsync` is called with `allowInteractive: true`; otherwise, it returns null when no cached token is present.
+Run commands from the repository root. The solution and most projects target .NET 10; the MAUI app targets Android and Windows.
 
-## Instrumentation Preferences
-- Target Android primarily; emit reports to logs first.
-- Persist metrics per installation to distinguish wall devices vs dev box.
-- Default sampling interval is 10 seconds (eventually configurable).
-- Use Postgres for metrics persistence (single table, jsonb per-interval summary); metrics are disabled by default.
-- Phase 1 sampler uses `Process.TotalProcessorTime` deltas + GC deltas.
-- Phase 2 wraps `EventRelayBasic` handlers for timing aggregated by `(message_type, recipient_type)` and reports interval-based top-N hotspots with snake_case fields.
-- For metrics persistence (Phase 5), use `/services/metrics/{connectionString,tableName,autoCreateTable}` settings; metrics sink should be best-effort (drop on failure) and accept `IInstanceIdentifier` for installation_id, initialized via DDI like other ingestors.
-- Keep PostgreSQL persistence available, and add a SQLite version of `MetricsSummaryIngestor` to support local-first while retaining remote DB for development.
+```powershell
+dotnet restore .\MetWorks_Apps_MAUI_Solutions_WeatherStationMaui.slnx
+dotnet build .\MetWorks_Apps_MAUI_Solutions_WeatherStationMaui.slnx -c Debug
+```
 
-## Naming Conventions
-- Prefer a naming pattern where raw, unformatted properties keep their actual type and use a 'Value' suffix (e.g., AirTemperatureValue is a double).
-- Use `RedStar.Amounts` `Amount`/`Unit` types in ViewModels (including `WeatherViewModel` and forecast/history) instead of concrete numeric values, so UI can leverage unit metadata beyond conversions.
+The solution does not include every project under `tests`, so run the relevant test project explicitly:
 
-## App Startup Flow
-- App startup flow is fixed (InitializationSplashPage then MainSwipeHostPage). Host pages should contain host-specific logic but should remain data-driven where practical; device/registry matching should select guest pages by logical names from the host’s configured list, rather than selecting the host page.
+```powershell
+dotnet test .\tests\MetWorks_DI_Declarative_Loader_Tests\MetWorks_DI_Declarative_Loader_Tests.csproj -c Debug
+dotnet test .\tests\MetWorks_Ingest_Transformer_Tests\MetWorks_Ingest_Transformer_Tests.csproj -c Debug
+```
 
-## Logging Behavior
-- Logger must not fail initialization when the database/network is unavailable.
-- Acceptable to lose log events when the network is down.
-- Logger should automatically recover and resume logging when connectivity returns.
-- LoggerFile file creation depends on minimum log level; if minimum level is Error and only Information is logged during init, no file appears until an Error is logged. Ensure init emits at least one event at >= minimum level or clarify expectations.
-- LoggerResilient should be implemented as a shared singleton to ensure consistent logging behavior across components.
+Run one xUnit test with `--filter` and its fully qualified name:
 
-## Service Management
-- Use `ServiceBase` as a common base for long-running services across the codebase. Derived services should call `InitializeBase(...)`, use `StartBackground(...)` for background tasks, and rely on `ServiceBase`'s `LinkedCancellationToken`/`LocalCancellationToken` and `OnDisposeAsync` override instead of managing `CTS` and `IAsyncDisposable` manually. Prefer `ServiceBase` for non-UI services.
-- Keep `WeatherViewModel` as `IDisposable` for now and defer converting ViewModels to `ServiceBase`. Re-evaluate `ServiceBase` adoption later; prefer gradual, non-invasive migration.
-- MAUI app will use the usual MAUI constructor-DI pattern for Pages/ViewModels now that custom DI is integrated with MAUI DI.
-- Prefer per-service interfaces (not concretes) for Dependency Injection (DI).
-- For MAUI DI-constructed classes, prefer readonly non-null constructor-injected fields/properties over nullable fields + NullPropertyGuard; reserve guards for DDI-style parameterless ctor + InitializeAsync two-phase initialization.
-- Service startup occurs via DDI `Registry.InitializeAllAsync()`; add new config settings by editing `src/MetWorks_Resource_Store/data/settings.yaml` plus `SettingConstants` and `LookupDictionaries` in `MetWorks.Constants`.
-- DDI YAML rules:
-  - The define-before-use rule applies to the `instance:` section only (no forward references). `namespace:` ordering is not constrained.
-  - Every `instance:` assignment parameter must exist in the corresponding `namespace:` class `parameter:` list.
-  - Model interfaces on `namespace:` class entries when the instance is exposed to MAUI DI (`exposeToMauiDi: true`) so non-DDI classes can depend on the interface.
-  - Dotted instance access (e.g., `RootCancellationTokenSource.Token`, `TheInstanceIdentifier.InstallationId`) requires:
-    - the property to be declared under that class’s `property:` list in `namespace:`
-    - the property to exist on the concrete implementation, and ideally also on the associated interface if it’s exposed to MAUI DI.
-  - DDI-created services don't see MAUI DI registrations; if a DDI-initialized class needs another service (e.g., MetricsLatestSnapshotStore), that dependency must be declared in DDI YAML and wired via `instance:` assignments. `exposeToMauiDi: true` in YAML registers that DDI instance into MAUI DI.
-  - DDI instance ordering matters: any instances referenced in an instance’s assignments must appear earlier in the instance list.
-- Keep the `iSettingRepository` parameter in `InitializeAsync` signatures even if currently unused, as it may be handy later.
-- DDI requirement: types constructed by the generator’s `new()` InstanceFactory must have a public parameterless constructor (e.g., SqliteDatabaseOptions cannot be positional-only).
-- For DDI F1 (explicit factory bindings), prefer option 2: create the factory as a named instance and call an instance factory method (factory instance method). Option 1 (static factory) may be added later.
-- Prefer services managed by DDI to not live in the MAUI executable; each service should reside in its own assembly (can be deferred).
+```powershell
+dotnet test .\tests\MetWorks_Ingest_Transformer_Tests\MetWorks_Ingest_Transformer_Tests.csproj -c Debug --filter "FullyQualifiedName=MetWorks.Ingest.Transformer.Tests.WeatherReadingMuxTests.WhenUdpReadingsArriveThenMuxPublishesConcreteReadingsAndUdpStatus"
+```
 
-## Concurrency Management
-- Prefer using Interlocked-based, lock-free patterns (when appropriate) to harden concurrency and reduce brittleness.
-- Use a semaphore/single-connection approach; set WAL and busy_timeout; rollup worker should run only when the DB is available and back off on SQLITE_BUSY.
+Build a single non-MAUI project while iterating:
 
-## Project-Specific Rules
-- InitializeAsync methods must accept a CancellationToken; the host creates a CancellationTokenSource and passes the Token.
-- Components should create an internal linked CancellationTokenSource (CTS) and use an Interlocked guard to prevent concurrent InitializeAsync calls.
-- An incremental migration approach and CI testing plan are documented in `src/MetWorks_Apps_MAUI_Solutions_WeatherStationMaui_Docs/2026-01-18-refactor-plan.md`.
-- Session restore files are created at `src/MetWorks_Apps_MAUI_Solutions_WeatherStationMaui_Docs/session-restore-2026-01-18.md` and `src/MetWorks_Apps_MAUI_Solutions_WeatherStationMaui_Docs/session-restore-2026-01-18.json`.
-- Implement a resilient UDP listener/receiver in `Transformer.cs` with bind/rebind logic, provenance tracking, background receive loop, and graceful disposal. This file is currently open and contains the resilient UDP listener logic.
-- The project is a .NET MAUI application located at `C:\WinRepos\MetWorks-WeatherStationMAUI` on the `main` branch, with other open files including MAUI XAML pages under `src\weather-station-maui` (MainDeviceViews variants, WeatherPage) and `App.xaml/AppShell.xaml`.
-- Update Declarative DI (MetWorks-DeclarativeDI) to provide CancellationToken values (not CancellationTokenSource) from the generated code and support defining properties on class declarations in the DDI input YAML, allowing dotted-notation access to those properties when assigning named initialization parameters for `InitializeAsync`. Ensure that `instance:` entries appear after all their dependencies in the YAML, and every referenced class/interface has a corresponding entry under `namespace:`. Repository: [MetWorks-DeclarativeDI](https://github.com/jack-metcalfe/MetWorks-DeclarativeDI).
-- Prefer domain-first namespaces starting with 'MetWorks'. Use technology-specific sub-namespaces (e.g., `MetWorks.Persistence.Postgres`) and program to interfaces where appropriate.
-- Prefer not to create interfaces solely for testing; test via the real event-driven path (`IEventRelayBasic`) and integration tests. If programmatic ingestion is needed, expose a public `IngestAsync` on the concrete class rather than adding an interface purely for tests.
-- Keep event-driven `IEventRelayBasic` (WeakReferenceMessenger wrapper) as the canonical public API for messaging; components register for specific message types.
-- For MAUI startup: it's acceptable to run `StartupInitializer.InitializeAsync()` synchronously during `CreateMauiApp()` for now; consider lazy or metadata-based registration later.
-- Migration workflow: perform file-by-file changes, one at a time, with each step's outcome guiding the next.
-- User prefers direct, candid feedback and welcomes arguments against their opinions.
-- If a helper class is only consumed by a single component, consider absorbing it into that component to simplify the design and reduce brittleness.
-- It is acceptable to remove obsolete tests during refactors; adding lots of new tests is desired but should be pragmatic, prioritizing fun and velocity.
-- Prefer sorting YAML settings `definitions` by `path` for discoverability; duplicates should be adjacent to ease cleanup.
-- In DDI YAML, instances must be defined before first use (no forward references) within the `instance:` section; the `namespace:` section ordering is not constrained. Reorder `instance:` entries so dependencies appear earlier than dependents.
-- Prefer not to fight tool defaults (e.g., YamlDotNet default YAML quoting/serialization) unless they understand the tool well; align with default behaviors.
-- Create a new dedicated data-layer assembly named `MetWorks_Data_Sqlite`; once layering work completes it should be the only non-interface assembly in the solution that references SQLite provider packages.
-- Treat `MetWorks_Persistence_SQLite` as legacy; migrate functionality into new persistence + data-layer assemblies, then remove `MetWorks_Persistence_SQLite` as a milestone.
+```powershell
+dotnet build .\src\MetWorks_Ingest_Transformer\MetWorks_Ingest_Transformer.csproj -c Debug
+```
 
-## Data Retention Policy
-- When the database hits max size, prefer a retention policy that preserves the last N hours (delete oldest first). Observation rollups should exclude wind and lightning fields (use wind/lightning tables for those) and focus on station pressure, air temperature, relative humidity, illuminance, UV, solar radiation, rain accumulation over the previous minute, and battery; optionally carry the reporting interval.
-- Rollups: start with 1h and 1d (skip 1m). Observation battery is obs[0][16] (double) and should be added as a generated column. Retention: preserve last N hours applies to raw facts + rollups; rollups may outlive raw facts. For now, delete old DB rather than migrate.
+MAUI builds require the corresponding workload. Prefer Android for runtime validation; use the Windows target for desktop work:
 
-## MAUI Specific Instructions
-- MAUI Shell uses ShellContent route `SwipeCarousel` and splash navigates via `GoToAsync("///SwipeCarousel")`.
-- The two-window issue has been fixed by removing OpenWindow/AppShell swapping and resolving AppShell from DI in App.CreateWindow.
-- SwipeCarousel currently shows only arrows (content empty) at the end of the session.
-- Prefer deterministic manual paging (host ContentView + swipe gestures + arrow:key navigation) over CarouselView when CarouselView exhibits virtualization/recycling issues like oscillation/self-swiping.
-- StationMetadataProvider persists station metadata to local device disk; MetricsSummaryIngestor should be migrated to SQLite for local-first. User prefers the workflow: create a plan, then execute the plan.
-- For forecast/hourly table layouts, keep header Grid column definitions identical to the data row Grid to preserve alignment; place extra controls (e.g., auto-scroll button) using overlay/column-span rather than adding columns.
+```powershell
+dotnet build .\src\MetWorks_Apps_MAUI_WeatherStationMaui\MetWorks_Apps_MAUI_WeatherStationMaui.csproj -c Debug -f net10.0-android
+dotnet build .\src\MetWorks_Apps_MAUI_WeatherStationMaui\MetWorks_Apps_MAUI_WeatherStationMaui.csproj -c Debug -f net10.0-windows10.0.19041.0
+```
 
-## Stream Shipping & Receiver
-- Wire format: each NDJSON line is a JSON object; batches are POST'd to `/ingest/v1/stream` with `Content-Type: application/x-ndjson` and optional `Content-Encoding: gzip`.
-- All source tables (observation, wind, lightning, station_metadata, log_entries) use a COMB GUID (`IdGenerator.CreateCombGuid()`) as `TEXT PRIMARY KEY` for record identity and dedup.
-- SQLite's hidden `rowid` (integer, monotonically increasing) is used for shipping progress watermarks — a separate concern from record identity.
-- Receiver dedup: transition from SHA256 content hash (`RecordHash CHAR(64)` unique index) to `(InstallationId, RecordId)` composite unique key. SHA256 may be retained as a secondary integrity check.
-- ACK response shape: `{ "ackedUpToRowId": <long> }` (camelCase) or `{ "acked_up_to_rowid": <long> }` (snake_case); shippers accept either.
-- Shipper progress state: `shipper_state` table tracks `(source, last_shipped_rowid, last_acked_rowid)` per source/table. Progress uses `rowid`, not the GUID `id`.
-- Schema readiness ownership: the repository that owns a table is responsible for lazily ensuring its schema exists via a semaphore-guarded one-time `EnsureSchemaAsync` call (e.g., `StreamShippingRepository` for `shipper_state`, `StationMetadataRepository` for `station_metadata`). Higher-level shippers, ingestors, and orchestrators must NOT own or call schema readiness for tables they do not define; doing so leaks persistence implementation details and causes early callers (e.g., `MetricsSamplerService`) to hit missing-table errors before the schema is created. The repository accepts the matching `IDatabaseReadiness` interface as an `InitializeAsync` parameter and delegates to it inside `EnsureSchemaAsync`.
-- `rowid` can be reused after SQLite DB deletion/recreation; this is safe because dedup relies on the GUID `id`, and `shipper_state` resets on a fresh DB.
-- Receiver target: Azure Container Apps (Consumption plan, scale-to-zero). Phase 1 storage: Azure SQL (connection string swap from LAN SQL Server). Phase 2+: Blob Storage.
-- Download API (new, receiver-side): `GET /ingest/v1/download` (query by installationId, afterRowId, table, limit) returns NDJSON; `POST /ingest/v1/ack` marks records consumed.
-- Both the MAUI solution and the server-side solution share this `.github/copilot-instructions.md`; keep conventions applicable to both sides here.
-- Full migration plan: `src/MetWorks_Apps_MAUI_Solutions_WeatherStationMaui_Docs/Architecture/07_RECEIVER_MIGRATION_PLAN.md`.
+Package versions are centralized in `Directory.Packages.props`; project `PackageReference` items normally omit `Version`.
+
+## Architecture
+
+- The MAUI executable is `src/MetWorks_Apps_MAUI_WeatherStationMaui`. `MauiProgram` creates the generated DDI graph, exposes selected DDI instances to MAUI DI, then registers UI pages/ViewModels and composition catalogs. `App` starts asynchronous service initialization and creates one DI-resolved `AppShell`.
+- `src/MetWorks_Apps_MAUI_Solutions_WeatherStationMaui_Docs/WeatherStationMaui.yaml` is the authoritative runtime object graph. Building `MetWorks_DdiRegistry` runs the code generator and emits the registry `*.g.cs` files consumed by startup.
+- Weather arrives through Tempest UDP, REST, or WebSocket providers. Raw typed packets are published through `IEventRelayBasic`; `SensorReadingTransformer` converts them to unit-safe readings, and `WeatherReadingMux` selects the active source according to freshness and source-mode settings. UI, persistence, logging, metrics, and shipping consume events rather than being called directly by producers.
+- Domain contracts and observable reading models live in `MetWorks_Interfaces` and `MetWorks_Models_Observables`. `RedStar_Amounts` and its weather/standard-unit extensions carry values with unit metadata through the domain and UI.
+- Persistence is layered: `MetWorks_Data_Sqlite` owns provider-level connections/sessions, while repositories in `MetWorks_Persistence` own feature schemas and operations. Ingestors and long-running workers orchestrate repositories; they must not reach down to connection details or create another feature's schema.
+- Raw readings, logs, metrics, station metadata, and shipping state are local-first in SQLite. Stream shippers send NDJSON batches to `/ingest/v1/stream`; COMB GUIDs identify/deduplicate records, while SQLite `rowid` is only the shipping watermark.
+- UI navigation uses a small set of host pages. `MainSwipeHostPage` composes logical guest views selected from data-driven device/host catalogs and uses deterministic manual paging rather than `CarouselView`.
+
+## Declarative DI and service lifecycle
+
+- DDI is intentional; do not replace it with runtime reflection or duplicate DDI-managed services in MAUI DI.
+- DDI-managed types use a public parameterless constructor plus `InitializeAsync(...)`. Keep dependencies interface-typed where a suitable contract exists, retain `ISettingRepository` in established initializer signatures, and pass a `CancellationToken`.
+- `namespace:` in `WeatherStationMaui.yaml` models initializer parameters and accessible properties. Every `instance:` assignment name must exist in that model. Dotted references require the property to be modeled.
+- Within `instance:`, dependencies must appear before dependents. A DDI service cannot consume a registration that exists only in MAUI DI. Use `exposeToMauiDi: true` plus an interface mapping when MAUI-created pages or ViewModels need a DDI instance.
+- Do not edit `src/MetWorks_DdiRegistry\*.g.cs`. Edit the YAML or generator and rebuild `MetWorks_DdiRegistry`; its MSBuild target regenerates output automatically.
+- Follow YamlDotNet's canonical formatting. The codegen tool supports `--formatYaml`, `--checkYamlFormat`, and `--sortInstances`; see `src/MetWorks_Apps_MAUI_Solutions_WeatherStationMaui_Docs/DDI/YAML_CONVENTIONS.md`.
+- Derive long-running non-UI services from `ServiceBase`: call `InitializeBase`, launch loops with `StartBackground`, use `LinkedCancellationToken`, call `MarkReady` when usable, and put custom cleanup in `OnDisposeAsync`. Keep MAUI-created pages/ViewModels on constructor injection with readonly non-null dependencies.
+
+## Messaging, settings, and domain conventions
+
+- `IEventRelayBasic` is the canonical public message bus. Register for concrete message types and publish through the relay so the UI, persistence, and metrics paths observe the same behavior. Use `IEventRelayPath` for path/prefix-based setting changes.
+- Add a setting consistently in all three places: definitions/defaults in `src/MetWorks_Resource_Store/data/settings.yaml`, its name in `MetWorks_Constants/SettingConstants.cs`, and its group entry in `MetWorks_Constants/LookupDictionaries.cs`. Keep YAML entries lexicographically sorted by `path`.
+- Build setting paths with the appropriate `LookupDictionaries.<Name>GroupSettingsDefinition.BuildPath(...)` or `BuildGroupPath()`; do not scatter literal `/services/...` paths.
+- Treat secret-marked settings and device override files as sensitive. Do not copy their values into source, tests, logs, documentation, or instructions.
+- Persist Tempest/API payloads in their native metric units. Apply user preferences only when constructing `Amount` values for domain models and ViewModels. Raw numeric properties use their real type and a `Value` suffix.
+- Preserve provenance and COMB GUID lineage as readings move from packet ingestion through transformation and persistence.
+- Prefer domain-first `MetWorks...` namespaces and per-project `GlobalUsings.cs` files.
+
+## SQLite and stream-shipping conventions
+
+- `MetWorks_Data_Sqlite` is the provider boundary. Do not add direct `Microsoft.Data.Sqlite` references to feature/orchestration projects.
+- Never embed SQLite DDL in C#. Put scripts under `src/MetWorks_Resource_Store/Ingest/SQLite`, register each as an `EmbeddedResource` with a `LogicalName`, and load it through `ResourceProvider.GetString("Ingest/SQLite/{name}.sql")`.
+- Quote SQL identifiers with SQLite-compatible square brackets. Store GUIDs as `TEXT`; add `COLLATE NOCASE` in schema DDL for identifier columns that are compared case-insensitively.
+- The repository that owns a table lazily ensures that table's schema, guarded against concurrent calls and delegated through the matching `IDatabaseReadiness`. Higher-level ingestors, shippers, and workers must not initialize schemas they do not own.
+- SQLite uses a coordinated/single-connection approach with WAL and `busy_timeout`; background workers should back off on `SQLITE_BUSY`.
+- Stream wire format is one JSON object per NDJSON line, posted as `application/x-ndjson` with optional gzip. Source record identity is a COMB GUID; progress in `shipper_state` uses `rowid`. ACK readers accept either `ackedUpToRowId` or `acked_up_to_rowid`.
+
+## UI conventions
+
+- Startup remains `InitializationSplashPage` followed by the `SwipeCarousel` Shell route hosting `MainSwipeHostPage`. Keep host pages data-driven and select guest views by logical names/catalog metadata.
+- Ensure XAML remains readable in dark mode. For tabular forecast/history layouts, keep header and row `Grid` column definitions identical; overlay or span extra controls instead of adding mismatched columns.
+- Prefer `Amount`/`Unit` properties in weather ViewModels so bindings retain unit metadata.
+
+## Testing conventions
+
+- Prefer tests through the real `IEventRelayBasic` event path. Do not introduce an interface solely to mock a concrete ingestor; expose a concrete `IngestAsync` entry point when direct integration setup is needed.
+- DDI tests use YAML under each test project's `fixtures` directory. Generated fixture `*.g.cs` files are test artifacts and are explicitly excluded from compilation.
+- When changing DDI wiring, validate both the loader/generator tests and a build of `MetWorks_DdiRegistry`; compile failures often indicate YAML model/signature drift rather than a consumer bug.
+
+Authoritative detail lives in:
+
+- `src/MetWorks_Apps_MAUI_Solutions_WeatherStationMaui_Docs/DDI/YAML_CONVENTIONS.md`
+- `src/MetWorks_Apps_MAUI_Solutions_WeatherStationMaui_Docs/SqliteLayering/README.md`
+- `src/MetWorks_Apps_MAUI_Solutions_WeatherStationMaui_Docs/LOCAL_FIRST_STREAM_SHIPPING.md`

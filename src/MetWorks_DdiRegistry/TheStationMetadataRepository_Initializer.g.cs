@@ -22,12 +22,14 @@ namespace MetWorks.ServiceRegistry
 
             await registry.WhenTheSqliteDatabaseInitializedAsync().ConfigureAwait(false);
             await registry.WhenTheStationMetadataDatabaseReadinessInitializedAsync().ConfigureAwait(false);
+            await registry.WhenTheLoggerFileInitializedAsync().ConfigureAwait(false);
 
             // Step 2: call its async initializer with assignment values.
             // All argument expressions are fully computed by the pipeline.
             await instance.InitializeAsync(
                 sqliteDatabase: registry.GetTheSqliteDatabase(),
                 stationMetadataDatabaseReadiness: registry.GetTheStationMetadataDatabaseReadiness(),
+                iLogger: registry.GetTheLoggerFile(),
                 cancellationToken: registry.GetTheRootCancellationTokenSource().Token
             ).ConfigureAwait(false);
         }

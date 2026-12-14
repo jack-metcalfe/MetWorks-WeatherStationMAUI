@@ -31,6 +31,7 @@ public sealed class StandardStreamShippingOrchestrator : ServiceBase
 
     HttpClient? _httpClient;
     IStreamShippingRepository? _streamShippingRepository;
+    IStationMetadataShippingRepository? _stationMetadataShippingRepository;
 
     public StandardStreamShippingOrchestrator()
     {
@@ -42,6 +43,7 @@ public sealed class StandardStreamShippingOrchestrator : ServiceBase
         IEventRelayBasic iEventRelayBasic,
         IInstanceIdentifier iInstanceIdentifier,
         IStreamShippingRepository streamShippingRepository,
+        IStationMetadataShippingRepository stationMetadataShippingRepository,
         HttpClient httpClient,
         CancellationToken externalCancellation,
         ProvenanceTracker provenanceTracker
@@ -52,6 +54,7 @@ public sealed class StandardStreamShippingOrchestrator : ServiceBase
         ArgumentNullException.ThrowIfNull(iEventRelayBasic);
         ArgumentNullException.ThrowIfNull(iInstanceIdentifier);
         ArgumentNullException.ThrowIfNull(streamShippingRepository);
+        ArgumentNullException.ThrowIfNull(stationMetadataShippingRepository);
         ArgumentNullException.ThrowIfNull(httpClient);
         ArgumentNullException.ThrowIfNull(provenanceTracker);
 
@@ -65,6 +68,7 @@ public sealed class StandardStreamShippingOrchestrator : ServiceBase
 
         _httpClient = httpClient;
         _streamShippingRepository = streamShippingRepository;
+        _stationMetadataShippingRepository = stationMetadataShippingRepository;
 
         var enabled = iSettingRepository.GetValueOrDefault<bool>(
             LookupDictionaries.StreamShippingGroupSettingsDefinition.BuildPath(SettingConstants.StreamShipping_enabled));
@@ -164,9 +168,17 @@ public sealed class StandardStreamShippingOrchestrator : ServiceBase
             if (repo is null)
                 throw new InvalidOperationException("Stream shipping repository is not initialized.");
 
+            var metadataRepo = _stationMetadataShippingRepository;
+            if (metadataRepo is null)
+                throw new InvalidOperationException("Station metadata shipping repository is not initialized.");
+
             if (string.IsNullOrWhiteSpace(_installationId))
                 throw new InvalidOperationException("Installation id is not initialized.");
 
+            var isStationMetadata = string.Equals(table, "station_metadata", StringComparison.OrdinalIgnoreCase);
+            var preparation = isStationMetadata
+                ? await metadataRepo.PrepareStationMetadataShippingAsync(token).ConfigureAwait(false)
+                : null;
             var state = await repo.TryGetStateAsync(table, token).ConfigureAwait(false);
             var lastAcked = state?.LastAckedRowId ?? 0;
 
@@ -179,6 +191,12 @@ public sealed class StandardStreamShippingOrchestrator : ServiceBase
 
             if (rows.Count == 0)
                 return;
+
+            if (isStationMetadata && preparation is null)
+            {
+                ILogger.Warning("Station metadata generation was unavailable before reading the batch; retrying on the next cycle.");
+                return;
+            }
 
             var maxRowId = rows[^1].RowId;
 
@@ -194,11 +212,26 @@ public sealed class StandardStreamShippingOrchestrator : ServiceBase
             if (ackedUpTo is null)
                 return;
 
-            await repo.UpsertShippingProgressAsync(
-                table: table,
-                lastShippedRowId: maxRowId,
-                lastAckedRowId: ackedUpTo.Value,
-                cancellationToken: token).ConfigureAwait(false);
+            if (isStationMetadata)
+            {
+                var batchPreparation = preparation
+                    ?? throw new InvalidOperationException("Station metadata batch generation is missing.");
+                var acknowledgement = new StationMetadataShippingAcknowledgment(
+                    batchPreparation.Generation, maxRowId, ackedUpTo.Value);
+                if (!await metadataRepo.TryAcknowledgeStationMetadataShippingAsync(
+                    acknowledgement, token).ConfigureAwait(false))
+                {
+                    ILogger.Warning("Station metadata changed while a batch was in flight; its acknowledgement was not applied.");
+                }
+            }
+            else
+            {
+                await repo.UpsertShippingProgressAsync(
+                    table: table,
+                    lastShippedRowId: maxRowId,
+                    lastAckedRowId: ackedUpTo.Value,
+                    cancellationToken: token).ConfigureAwait(false);
+            }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {

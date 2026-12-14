@@ -35,6 +35,7 @@ namespace MetWorks.ServiceRegistry
                 iEventRelayBasic: registry.GetTheEventRelayBasic(),
                 iInstanceIdentifier: registry.GetTheInstanceIdentifier(),
                 streamShippingRepository: registry.GetTheStreamShippingRepository(),
+                stationMetadataShippingRepository: registry.GetTheStreamShippingRepository(),
                 httpClient: registry.GetTheStreamShippingHttpClientProvider().Client,
                 externalCancellation: registry.GetTheRootCancellationTokenSource().Token,
                 provenanceTracker: registry.GetTheProvenanceTracker()

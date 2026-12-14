@@ -1,0 +1,289 @@
+{
+  "TheDefaultPlatformPaths": [],
+  "TheEventRelayBasic": [],
+  "TheEventRelayPath": [],
+  "TheInstanceIdentifier": [
+    "TheLoggerStub",
+    "TheSettingProvider"
+  ],
+  "TheLightningRollupRepository": [
+    "TheInstanceIdentifier",
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase"
+  ],
+  "TheLightningStreamShipper": [
+    "TheEventRelayBasic",
+    "TheInstanceIdentifier",
+    "TheLoggerResilient",
+    "TheProvenanceTracker",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository",
+    "TheStreamShippingDatabaseReadiness",
+    "TheStreamShippingHttpClientProvider",
+    "TheStreamShippingRepository"
+  ],
+  "TheLoggerFile": [
+    "TheInstanceIdentifier",
+    "TheLoggerStub",
+    "TheSettingRepository"
+  ],
+  "TheLoggerResilient": [
+    "TheEventRelayBasic",
+    "TheInstanceIdentifier",
+    "TheLoggerFile",
+    "TheLoggerSQLite",
+    "TheLoggerStub",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository"
+  ],
+  "TheLoggerSQLite": [
+    "TheInstanceIdentifier",
+    "TheLoggerFile",
+    "TheLoggerSqliteRepository",
+    "TheLoggingDatabaseReadiness",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository",
+    "TheSqliteWriteCoordinator"
+  ],
+  "TheLoggerSQLiteStreamShipper": [
+    "TheEventRelayBasic",
+    "TheInstanceIdentifier",
+    "TheLoggerResilient",
+    "TheLoggerStreamShippingRepository",
+    "TheProvenanceTracker",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository",
+    "TheStreamShippingHttpClientProvider",
+    "TheStreamShippingRepository"
+  ],
+  "TheLoggerSqliteRepository": [
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase"
+  ],
+  "TheLoggerStreamShippingRepository": [
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase",
+    "TheStreamShippingRepository"
+  ],
+  "TheLoggerStub": [],
+  "TheLoggingDatabaseReadiness": [
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase"
+  ],
+  "TheMetricsDatabaseReadiness": [
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase"
+  ],
+  "TheMetricsLatestSnapshotStore": [],
+  "TheMetricsSamplerService": [
+    "TheEventRelayBasic",
+    "TheLoggerResilient",
+    "TheMetricsLatestSnapshotStore",
+    "TheMetricsSummaryIngestor",
+    "TheProvenanceTracker",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository"
+  ],
+  "TheMetricsSummaryIngestor": [
+    "TheEventRelayBasic",
+    "TheInstanceIdentifier",
+    "TheLoggerResilient",
+    "TheMetricsDatabaseReadiness",
+    "TheMetricsLatestSnapshotStore",
+    "TheMetricsSummaryRepository",
+    "TheProvenanceTracker",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository"
+  ],
+  "TheMetricsSummaryRepository": [
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase"
+  ],
+  "TheObservationRollupRepository": [
+    "TheInstanceIdentifier",
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase"
+  ],
+  "TheObservationStreamShipper": [
+    "TheEventRelayBasic",
+    "TheInstanceIdentifier",
+    "TheLoggerResilient",
+    "TheProvenanceTracker",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository",
+    "TheStreamShippingDatabaseReadiness",
+    "TheStreamShippingHttpClientProvider",
+    "TheStreamShippingRepository"
+  ],
+  "ThePrecipitationRollupRepository": [
+    "TheInstanceIdentifier",
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase"
+  ],
+  "ThePrecipitationStreamShipper": [
+    "TheEventRelayBasic",
+    "TheInstanceIdentifier",
+    "TheLoggerResilient",
+    "TheProvenanceTracker",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository",
+    "TheStreamShippingDatabaseReadiness",
+    "TheStreamShippingHttpClientProvider",
+    "TheStreamShippingRepository"
+  ],
+  "TheProvenanceTracker": [
+    "TheLoggerResilient"
+  ],
+  "TheRawPacketDatabaseReadiness": [
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase"
+  ],
+  "TheRawPacketIngestRepository": [
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase"
+  ],
+  "TheRollupsDatabaseReadiness": [
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase"
+  ],
+  "TheRollupsWorker": [
+    "TheEventRelayBasic",
+    "TheLightningRollupRepository",
+    "TheLoggerResilient",
+    "TheObservationRollupRepository",
+    "ThePrecipitationRollupRepository",
+    "TheProvenanceTracker",
+    "TheRollupsDatabaseReadiness",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository",
+    "TheWindRollupRepository"
+  ],
+  "TheRootCancellationTokenSource": [],
+  "TheSQLiteRawPacketIngestor": [
+    "TheEventRelayBasic",
+    "TheInstanceIdentifier",
+    "TheLoggerResilient",
+    "TheProvenanceTracker",
+    "TheRawPacketDatabaseReadiness",
+    "TheRawPacketIngestRepository",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository",
+    "TheSqliteWriteCoordinator"
+  ],
+  "TheSQLiteStationMetadataIngestor": [
+    "TheEventRelayBasic",
+    "TheInstanceIdentifier",
+    "TheLoggerResilient",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository",
+    "TheStationMetadataDatabaseReadiness",
+    "TheStationMetadataRepository"
+  ],
+  "TheSensorReadingTransformer": [
+    "TheEventRelayBasic",
+    "TheLoggerResilient",
+    "TheProvenanceTracker",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository",
+    "TheStationMetadataProvider"
+  ],
+  "TheSettingProvider": [
+    "TheLoggerStub"
+  ],
+  "TheSettingRepository": [
+    "TheLoggerStub",
+    "TheSettingProvider"
+  ],
+  "TheSqliteDatabase": [
+    "TheLoggerFile",
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabaseOptions"
+  ],
+  "TheSqliteDatabaseOptions": [
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabaseOptionsFactory"
+  ],
+  "TheSqliteDatabaseOptionsFactory": [
+    "TheDefaultPlatformPaths",
+    "TheLoggerFile",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository"
+  ],
+  "TheSqliteWriteCoordinator": [],
+  "TheStationMetadataDatabaseReadiness": [
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase"
+  ],
+  "TheStationMetadataProvider": [
+    "TheEventRelayBasic",
+    "TheLoggerResilient",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository",
+    "TheTempestRestClient"
+  ],
+  "TheStationMetadataRepository": [
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase"
+  ],
+  "TheStationMetadataStreamShipper": [
+    "TheEventRelayBasic",
+    "TheInstanceIdentifier",
+    "TheLoggerResilient",
+    "TheProvenanceTracker",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository",
+    "TheStationMetadataDatabaseReadiness",
+    "TheStreamShippingDatabaseReadiness",
+    "TheStreamShippingHttpClientProvider",
+    "TheStreamShippingRepository"
+  ],
+  "TheStreamShippingDatabaseReadiness": [
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase"
+  ],
+  "TheStreamShippingHttpClientProvider": [
+    "TheEventRelayBasic",
+    "TheLoggerResilient",
+    "TheProvenanceTracker",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository"
+  ],
+  "TheStreamShippingRepository": [
+    "TheInstanceIdentifier",
+    "TheLoggerFile",
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase"
+  ],
+  "TheTempestRestClient": [
+    "TheEventRelayBasic",
+    "TheLoggerResilient",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository"
+  ],
+  "TheUdpListener": [
+    "TheEventRelayBasic",
+    "TheLoggerResilient",
+    "TheProvenanceTracker",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository"
+  ],
+  "TheUnitsOfMeasureInitializer": [
+    "TheLoggerResilient"
+  ],
+  "TheWindRollupRepository": [
+    "TheInstanceIdentifier",
+    "TheRootCancellationTokenSource",
+    "TheSqliteDatabase"
+  ],
+  "TheWindStreamShipper": [
+    "TheEventRelayBasic",
+    "TheInstanceIdentifier",
+    "TheLoggerResilient",
+    "TheProvenanceTracker",
+    "TheRootCancellationTokenSource",
+    "TheSettingRepository",
+    "TheStreamShippingDatabaseReadiness",
+    "TheStreamShippingHttpClientProvider",
+    "TheStreamShippingRepository"
+  ]
+}

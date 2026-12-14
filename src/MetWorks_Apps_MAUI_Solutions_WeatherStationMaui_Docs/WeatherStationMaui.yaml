@@ -394,6 +394,9 @@ namespace:
     - name: streamShippingRepository
       class: null
       interface: MetWorks.Persistence.StreamShipping.IStreamShippingRepository
+    - name: stationMetadataShippingRepository
+      class: null
+      interface: MetWorks.Persistence.StreamShipping.IStationMetadataShippingRepository
     - name: httpClient
       class: System.Net.Http.HttpClient
       interface: null
@@ -586,6 +589,7 @@ namespace:
   - name: IStreamShippingDatabaseReadiness
   - name: ILoggerStreamShippingRepository
   - name: IStreamShippingRepository
+  - name: IStationMetadataShippingRepository
   class:
   - name: StreamShippingDatabaseReadiness
     interface: MetWorks.Persistence.StreamShipping.IStreamShippingDatabaseReadiness
@@ -598,7 +602,7 @@ namespace:
       interface: null
     property: []
   - name: StreamShippingRepository
-    interface: MetWorks.Persistence.StreamShipping.IStreamShippingRepository
+    interface: null
     parameter:
     - name: iLogger
       class: null
@@ -612,6 +616,9 @@ namespace:
     - name: streamShippingDatabaseReadiness
       class: null
       interface: MetWorks.Persistence.StreamShipping.IStreamShippingDatabaseReadiness
+    - name: stationMetadataDatabaseReadiness
+      class: null
+      interface: MetWorks.Persistence.StationMetadata.IStationMetadataDatabaseReadiness
     - name: cancellationToken
       class: System.Threading.CancellationToken
       interface: null
@@ -728,6 +735,9 @@ namespace:
     - name: stationMetadataDatabaseReadiness
       class: null
       interface: MetWorks.Persistence.StationMetadata.IStationMetadataDatabaseReadiness
+    - name: iLogger
+      class: null
+      interface: MetWorks.Interfaces.ILogger
     - name: cancellationToken
       class: System.Threading.CancellationToken
       interface: null
@@ -1170,6 +1180,17 @@ instance:
     literal: null
     instance: TheRootCancellationTokenSource.Token
   element: []
+- name: TheStationMetadataDatabaseReadiness
+  class: MetWorks.Persistence.StationMetadata.StationMetadataDatabaseReadiness
+  exposeToMauiDi: false
+  assignment:
+  - name: sqliteDatabase
+    literal: null
+    instance: TheSqliteDatabase
+  - name: cancellationToken
+    literal: null
+    instance: TheRootCancellationTokenSource.Token
+  element: []
 - name: TheStreamShippingDatabaseReadiness
   class: MetWorks.Persistence.StreamShipping.StreamShippingDatabaseReadiness
   exposeToMauiDi: false
@@ -1197,6 +1218,9 @@ instance:
   - name: streamShippingDatabaseReadiness
     literal: null
     instance: TheStreamShippingDatabaseReadiness
+  - name: stationMetadataDatabaseReadiness
+    literal: null
+    instance: TheStationMetadataDatabaseReadiness
   - name: cancellationToken
     literal: null
     instance: TheRootCancellationTokenSource.Token
@@ -1215,17 +1239,6 @@ instance:
     literal: null
     instance: TheRootCancellationTokenSource.Token
   element: []
-- name: TheStationMetadataDatabaseReadiness
-  class: MetWorks.Persistence.StationMetadata.StationMetadataDatabaseReadiness
-  exposeToMauiDi: false
-  assignment:
-  - name: sqliteDatabase
-    literal: null
-    instance: TheSqliteDatabase
-  - name: cancellationToken
-    literal: null
-    instance: TheRootCancellationTokenSource.Token
-  element: []
 - name: TheStationMetadataRepository
   class: MetWorks.Persistence.StationMetadata.StationMetadataRepository
   exposeToMauiDi: false
@@ -1236,6 +1249,9 @@ instance:
   - name: stationMetadataDatabaseReadiness
     literal: null
     instance: TheStationMetadataDatabaseReadiness
+  - name: iLogger
+    literal: null
+    instance: TheLoggerFile
   - name: cancellationToken
     literal: null
     instance: TheRootCancellationTokenSource.Token
@@ -1553,6 +1569,9 @@ instance:
     literal: null
     instance: TheInstanceIdentifier
   - name: streamShippingRepository
+    literal: null
+    instance: TheStreamShippingRepository
+  - name: stationMetadataShippingRepository
     literal: null
     instance: TheStreamShippingRepository
   - name: httpClient

@@ -1,4 +1,6 @@
-﻿namespace MetWorks.DI.Declarative.Generator;
+﻿using System.Text.Json;
+
+namespace MetWorks.DI.Declarative.Generator;
 public sealed class CodeGenerator
 {
     private readonly ITemplateStore _templateStore;
@@ -32,6 +34,70 @@ public sealed class CodeGenerator
         // Step 1: Create transformer and perform single-pass transformation
         var transformer = new ModelTransformer(model);
         var result = transformer.TransformAll();
+
+        // Emit dependency artifacts (deterministic)
+        try
+        {
+            var deps = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
+            foreach (var instance in model.Instances)
+            {
+                var name = instance.InstanceName;
+                if (string.IsNullOrWhiteSpace(name))
+                    continue;
+
+                var list = new SortedSet<string>(StringComparer.Ordinal);
+
+                foreach (var a in instance.Assignments)
+                {
+                    if (!string.IsNullOrWhiteSpace(a.Instance))
+                        list.Add(a.Instance!);
+                }
+
+                if (!string.IsNullOrWhiteSpace(instance.FactoryInstanceName))
+                    list.Add(instance.FactoryInstanceName!);
+
+                foreach (var e in instance.Elements)
+                {
+                    if (!string.IsNullOrWhiteSpace(e.Instance))
+                        list.Add(e.Instance!);
+                }
+
+                deps[name] = list.ToList();
+            }
+
+            var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+            var json = JsonSerializer.Serialize(deps, jsonOptions);
+            files["ddi.dependencies.json"] = json;
+
+            // DOT graph
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("digraph ddi {");
+            sb.AppendLine("  rankdir=LR;");
+            sb.AppendLine("  node [shape=box];");
+
+            foreach (var kv in deps)
+            {
+                var src = kv.Key.Replace("\"", "\\\"");
+                if (kv.Value.Count == 0)
+                {
+                    sb.AppendLine($"  \"{src}\";");
+                }
+                else
+                {
+                    foreach (var dst in kv.Value)
+                        sb.AppendLine($"  \"{src}\" -> \"{dst.Replace("\"", "\\\"")}\";");
+                }
+            }
+
+            sb.AppendLine("}");
+            files["ddi.dependency-graph.dot"] = sb.ToString();
+        }
+        catch (Exception ex)
+        {
+            // Non-fatal: include a minimal diagnostic in generator output
+            files["ddi.dependencies.json"] = JsonSerializer.Serialize(
+                new { error = $"dependency emission failed: {ex.Message}" });
+        }
 
         // Step 2: Access finalized list-based models
         ProcessTemplate(files, result.RegistryModel);
